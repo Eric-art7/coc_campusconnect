@@ -1,6 +1,5 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/errors.dart';
 import '../core/format.dart';
@@ -10,6 +9,7 @@ import '../services/db.dart';
 import '../state/viewer.dart';
 import '../widgets/common.dart';
 import '../widgets/nav.dart';
+import '../widgets/zoom_meeting_view.dart';
 
 /// Joins the session (if needed) and opens the meeting (Zoom or Jitsi).
 Future<void> joinMeeting(BuildContext context, StudyRoom room, ViewerData v) async {
@@ -20,12 +20,26 @@ Future<void> joinMeeting(BuildContext context, StudyRoom room, ViewerData v) asy
   }
   if (!context.mounted) return;
   if (room.meetingProvider == 'zoom' && room.zoomMeetingId.isNotEmpty) {
-    final url = 'https://zoom.us/j/${room.zoomMeetingId}';
-    try {
-      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-      if (!ok && context.mounted) toast(context, 'Could not open the Zoom meeting.');
-    } catch (_) {
-      if (context.mounted) toast(context, 'Could not open the Zoom meeting.');
+    // Embed the Zoom meeting inside the app via the official Zoom Meeting SDK.
+    // The authEndpoint must point to the generateZoomSignature Cloud Function.
+    const zoomAuthEndpoint = String.fromEnvironment(
+      'ZOOM_AUTH_ENDPOINT',
+      defaultValue: 'https://YOUR_REGION-YOUR_PROJECT.cloudfunctions.net/generateZoomSignature',
+    );
+    if (zoomAuthEndpoint.contains('YOUR_PROJECT')) {
+      toast(context, 'Configure ZOOM_AUTH_ENDPOINT to embed Zoom meetings.');
+      return;
+    }
+    if (context.mounted) {
+      await pushPage(
+        context,
+        ZoomMeetingView(
+          meetingNumber: room.zoomMeetingId,
+          password: '',
+          authEndpoint: zoomAuthEndpoint,
+          role: room.ownerId == v.uid ? 1 : 0,
+        ),
+      );
     }
     return;
   }

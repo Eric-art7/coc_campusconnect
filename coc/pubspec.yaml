@@ -46,6 +46,10 @@ dependencies:
   shared_preferences: ^2.5.3
   url_launcher: ^6.3.2
   intl: ^0.20.3
+  http: ^1.2.2
+
+  # Zoom Meeting SDK (embeds Zoom video/audio directly in the app)
+  flutter_zoom_meeting_sdk: ^0.0.12
 
 dev_dependencies:
   flutter_test:

@@ -32,7 +32,8 @@ void main() {
 
   test('StudyRoom is live around its start time', () {
     StudyRoom room(DateTime at) => StudyRoom(
-        id: 'r', ownerId: 'o', title: 't', topic: 'x', startsAt: at, location: 'l', agenda: const [], memberIds: const ['o']);
+        id: 'r', ownerId: 'o', title: 't', topic: 'x', startsAt: at, location: 'l', agenda: const [], memberIds: const ['o'],
+        meetingProvider: 'jitsi');
     expect(room(DateTime.now().add(const Duration(minutes: 5))).isLive, isTrue);
     expect(room(DateTime.now().add(const Duration(days: 2))).isLive, isFalse);
     expect(room(DateTime.now().subtract(const Duration(days: 1))).isPast, isTrue);

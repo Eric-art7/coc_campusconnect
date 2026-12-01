@@ -66,5 +66,14 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<!-- Zoom Meeting SDK required usage descriptions -->
+	<key>NSCameraUsageDescription</key>
+	<string>CampusConnect needs camera access to join video meetings.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CampusConnect needs microphone access for audio/video calls and meetings.</string>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>CampusConnect uses Bluetooth to connect to audio devices during calls.</string>
+	<key>NSBluetoothPeripheralUsageDescription</key>
+	<string>CampusConnect uses Bluetooth to connect to audio devices during calls.</string>
 </dict>
 </plist>
