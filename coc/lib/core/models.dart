@@ -224,10 +224,14 @@ class StudyRoom {
     required this.location,
     required this.agenda,
     required this.memberIds,
+    required this.meetingProvider,
+    this.zoomMeetingId = '',
   });
   final String id, ownerId, title, topic, location;
   final DateTime startsAt;
   final List<String> agenda, memberIds;
+  final String meetingProvider; // 'jitsi' | 'zoom'
+  final String zoomMeetingId;
   int get members => memberIds.length;
   bool hasMember(String uid) => memberIds.contains(uid);
   bool get isLive {
@@ -236,7 +240,12 @@ class StudyRoom {
         now.isBefore(startsAt.add(const Duration(hours: 3)));
   }
   bool get isPast => DateTime.now().isAfter(startsAt.add(const Duration(hours: 3)));
-  String get meetingUrl => 'https://meet.jit.si/CampusConnect-$id';
+  String get meetingUrl {
+    if (meetingProvider == 'zoom' && zoomMeetingId.isNotEmpty) {
+      return 'https://zoom.us/j/$zoomMeetingId';
+    }
+    return 'https://meet.jit.si/CampusConnect-$id';
+  }
   factory StudyRoom.fromDoc(Doc d) {
     final m = d.data() ?? {};
     return StudyRoom(
@@ -248,6 +257,39 @@ class StudyRoom {
       location: (m['location'] ?? '').toString(),
       agenda: _strs(m['agenda']),
       memberIds: _strs(m['memberIds']),
+      meetingProvider: (m['meetingProvider'] ?? 'jitsi').toString(),
+      zoomMeetingId: (m['zoomMeetingId'] ?? '').toString(),
+    );
+  }
+}
+
+/// Ephemeral story (24h by default) shown in a row at the top of the feed.
+class Story {
+  Story({
+    required this.id,
+    required this.authorId,
+    required this.author,
+    required this.mediaUrl,
+    required this.createdAt,
+    required this.expiresAt,
+    this.viewedBy = const [],
+  });
+  final String id, authorId, author, mediaUrl;
+  final DateTime createdAt, expiresAt;
+  final List<String> viewedBy;
+  String get initials => initialsOf(author);
+  bool get isExpired => DateTime.now().isAfter(expiresAt);
+  bool hasViewed(String uid) => viewedBy.contains(uid);
+  factory Story.fromDoc(Doc d) {
+    final m = d.data() ?? {};
+    return Story(
+      id: d.id,
+      authorId: (m['authorId'] ?? '').toString(),
+      author: (m['author'] ?? 'Campus member').toString(),
+      mediaUrl: (m['mediaUrl'] ?? '').toString(),
+      createdAt: _dt(m['createdAt']),
+      expiresAt: _dtn(m['expiresAt']) ?? DateTime.now().add(const Duration(hours: 24)),
+      viewedBy: _strs(m['viewedBy']),
     );
   }
 }

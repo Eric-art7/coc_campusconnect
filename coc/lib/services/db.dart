@@ -23,6 +23,7 @@ class Db {
   static CollectionReference<Json> get _convs => _fs.collection('conversations');
   static CollectionReference<Json> get _events => _fs.collection('events');
   static CollectionReference<Json> get _reports => _fs.collection('reports');
+  static CollectionReference<Json> get _stories => _fs.collection('stories');
 
   static List<String> _words(String name) => name
       .toLowerCase()
@@ -448,12 +449,15 @@ class Db {
     await b.commit();
   }
 
-  static Future<String> startCall(AppUser me, Conversation c) async {
+  static Future<String> startCall(AppUser me, Conversation c, {bool audioOnly = false}) async {
     final b = _fs.batch();
     _notify(b, c.otherId(me.id),
-        fromUid: me.id, kind: 'CALL', body: '${me.fullName} is calling you', targetId: c.id);
+        fromUid: me.id,
+        kind: 'CALL',
+        body: audioOnly ? '${me.fullName} is calling you (audio)' : '${me.fullName} is calling you',
+        targetId: c.id);
     await b.commit();
-    return 'https://meet.jit.si/CampusConnect-call-${c.id}#config.startWithVideoMuted=true';
+    return 'https://meet.jit.si/CampusConnect-call-${c.id}#config.startWithVideoMuted=true${audioOnly ? '&config.startWithAudioMuted=false' : ''}';
   }
 
   // ───────────────────────── Study rooms ─────────────────────────
@@ -471,7 +475,9 @@ class Db {
       required String topic,
       required DateTime startsAt,
       required String location,
-      required List<String> agenda}) async {
+      required List<String> agenda,
+      String meetingProvider = 'jitsi',
+      String zoomMeetingId = ''}) async {
     final ref = await _rooms.add({
       'ownerId': me.id,
       'title': title.trim(),
@@ -480,6 +486,8 @@ class Db {
       'location': location.trim(),
       'agenda': agenda,
       'memberIds': [me.id],
+      'meetingProvider': meetingProvider,
+      'zoomMeetingId': zoomMeetingId.trim(),
       'createdAt': FieldValue.serverTimestamp(),
     });
     return ref.id;
@@ -488,6 +496,31 @@ class Db {
   static Future<void> setRoomMember(String roomId, String uid, bool join) => _rooms.doc(roomId).update({
         'memberIds': join ? FieldValue.arrayUnion([uid]) : FieldValue.arrayRemove([uid]),
       });
+
+  // ───────────────────────── Stories ─────────────────────────
+
+  static Stream<List<Story>> stories() => _stories
+      .snapshots()
+      .map((s) => s.docs.map(Story.fromDoc).where((s) => !s.isExpired).toList());
+
+  static Future<void> viewStory(String storyId, String uid) => _stories.doc(storyId).update({
+        'viewedBy': FieldValue.arrayUnion([uid]),
+      });
+
+  static Future<String> createStory(AppUser me,
+      {required String mediaUrl, int hours = 24}) async {
+    final url = mediaUrl.trim();
+    if (url.isEmpty) throw AppException('Add an image or video link for your story.');
+    final ref = await _stories.add({
+      'authorId': me.id,
+      'author': me.fullName,
+      'mediaUrl': url,
+      'createdAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(DateTime.now().add(Duration(hours: hours))),
+      'viewedBy': <String>[],
+    });
+    return ref.id;
+  }
 
   static Stream<List<SharedNote>> notes(String roomId) => _rooms
       .doc(roomId)
@@ -667,6 +700,23 @@ class Db {
       'agenda': ['Binary tree warm-up', 'Walk through DFS and BFS', 'Practice together'],
       'memberIds': [me.id],
       'createdAt': FieldValue.serverTimestamp(),
+    });
+    final now = DateTime.now();
+    b.set(_stories.doc(), {
+      'authorId': me.id,
+      'author': me.fullName,
+      'mediaUrl': 'asset:campus-study.jpg',
+      'createdAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 23))),
+      'viewedBy': <String>[],
+    });
+    b.set(_stories.doc(), {
+      'authorId': 'demo-friend',
+      'author': 'Alex Rivera',
+      'mediaUrl': 'asset:campus-library.jpg',
+      'createdAt': FieldValue.serverTimestamp(),
+      'expiresAt': Timestamp.fromDate(now.add(const Duration(hours: 22))),
+      'viewedBy': <String>[],
     });
     await b.commit();
   }

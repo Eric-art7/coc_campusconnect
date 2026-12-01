@@ -13,6 +13,7 @@ import '../state/viewer.dart';
 import '../widgets/common.dart';
 import '../widgets/nav.dart';
 import '../widgets/post_card.dart';
+import '../widgets/story_strip.dart';
 import 'compose_screen.dart';
 import 'events_screen.dart';
 import 'settings_screen.dart';
@@ -54,6 +55,7 @@ class _FeedScreenState extends State<FeedScreen> {
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
       children: [
+        const StoryStrip(),
         const ScreenTitle('Your campus, closer.', 'Good ideas don\u2019t grow alone.'),
         PCard(
           tinted: true,

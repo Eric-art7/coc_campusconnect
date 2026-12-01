@@ -218,10 +218,10 @@ class _ChatScreenState extends State<ChatScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
-  Future<void> _call(Conversation c) async {
+  Future<void> _call(Conversation c, {bool audioOnly = false}) async {
     final v = context.read<ViewerData>();
     try {
-      final url = await Db.startCall(v.me, c);
+      final url = await Db.startCall(v.me, c, audioOnly: audioOnly);
       if (mounted) await openUrl(context, url);
     } catch (e) {
       if (mounted) toastError(context, e);
@@ -255,9 +255,14 @@ class _ChatScreenState extends State<ChatScreen> {
             ]),
             actions: [
               IconButton(
-                tooltip: 'Voice call',
-                icon: const Icon(Icons.call_outlined),
+                tooltip: 'Video call',
+                icon: const Icon(Icons.video_call_outlined),
                 onPressed: () => _call(c),
+              ),
+              IconButton(
+                tooltip: 'Audio call',
+                icon: const Icon(Icons.call_outlined),
+                onPressed: () => _call(c, audioOnly: true),
               ),
             ],
           ),

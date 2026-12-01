@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/errors.dart';
 import '../core/format.dart';
@@ -10,12 +11,23 @@ import '../state/viewer.dart';
 import '../widgets/common.dart';
 import '../widgets/nav.dart';
 
-/// Joins the session (if needed) and opens the Jitsi video room.
+/// Joins the session (if needed) and opens the meeting (Zoom or Jitsi).
 Future<void> joinMeeting(BuildContext context, StudyRoom room, ViewerData v) async {
   try {
     if (!room.hasMember(v.uid)) await Db.setRoomMember(room.id, v.uid, true);
   } catch (_) {
     // Joining the meeting should still work even if membership could not be saved.
+  }
+  if (!context.mounted) return;
+  if (room.meetingProvider == 'zoom' && room.zoomMeetingId.isNotEmpty) {
+    final url = 'https://zoom.us/j/${room.zoomMeetingId}';
+    try {
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+      if (!ok && context.mounted) toast(context, 'Could not open the Zoom meeting.');
+    } catch (_) {
+      if (context.mounted) toast(context, 'Could not open the Zoom meeting.');
+    }
+    return;
   }
   if (context.mounted) await openUrl(context, room.meetingUrl);
 }
@@ -163,7 +175,7 @@ class RoomHero extends StatelessWidget {
           child: FilledButton(
             style: FilledButton.styleFrom(backgroundColor: p.primary),
             onPressed: () => joinMeeting(context, room, v),
-            child: const Text('Join video meeting \u2192'),
+            child: const Text('Join meeting \u2192'),
           ),
         ),
       ]),
@@ -204,6 +216,8 @@ class _ScheduleSessionScreenState extends State<ScheduleSessionScreen> {
   final _topic = TextEditingController();
   final _location = TextEditingController(text: 'Online (Jitsi)');
   final _agenda = TextEditingController();
+  final _zoomId = TextEditingController();
+  String _provider = 'jitsi';
   DateTime? _when;
   bool _busy = false;
   String? _error;
@@ -214,6 +228,7 @@ class _ScheduleSessionScreenState extends State<ScheduleSessionScreen> {
     _topic.dispose();
     _location.dispose();
     _agenda.dispose();
+    _zoomId.dispose();
     super.dispose();
   }
 
@@ -240,7 +255,8 @@ class _ScheduleSessionScreenState extends State<ScheduleSessionScreen> {
     try {
       final agenda = _agenda.text.split('\n').map((l) => l.trim()).where((l) => l.isNotEmpty).toList();
       final id = await Db.createStudyRoom(context.read<ViewerData>().me,
-          title: _title.text, topic: _topic.text, startsAt: _when!, location: _location.text, agenda: agenda);
+          title: _title.text, topic: _topic.text, startsAt: _when!, location: _location.text, agenda: agenda,
+          meetingProvider: _provider, zoomMeetingId: _zoomId.text);
       if (!mounted) return;
       Navigator.pop(context);
       pushPage(context, StudyRoomScreen(roomId: id));
@@ -267,6 +283,33 @@ class _ScheduleSessionScreenState extends State<ScheduleSessionScreen> {
               icon: const Icon(Icons.event_outlined, size: 19),
               label: Text(_when == null ? 'Pick date and time' : fmtDateTime(_when!)),
             ),
+            const SizedBox(height: 12),
+            Row(children: [
+              const Text('Meeting ', style: TextStyle(fontSize: 13, color: Colors.grey)),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('Jitsi'),
+                selected: _provider == 'jitsi',
+                onSelected: (_) => setState(() => _provider = 'jitsi'),
+              ),
+              const SizedBox(width: 8),
+              ChoiceChip(
+                label: const Text('Zoom'),
+                selected: _provider == 'zoom',
+                onSelected: (_) => setState(() => _provider = 'zoom'),
+              ),
+            ]),
+            if (_provider == 'zoom') ...[
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _zoomId,
+                maxLength: 100,
+                decoration: const InputDecoration(
+                  labelText: 'Zoom meeting ID (or full link)',
+                  hintText: 'e.g. 1234567890 or https://zoom.us/j/1234567890',
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             TextFormField(controller: _location, maxLength: 300, decoration: const InputDecoration(labelText: 'Venue or online'), validator: _required),
             const SizedBox(height: 8),
