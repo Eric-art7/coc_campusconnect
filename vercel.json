@@ -1,0 +1,9 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "api/signature.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/api/signature", "dest": "api/signature.js" }
+  ]
+}

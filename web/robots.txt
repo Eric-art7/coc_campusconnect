@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://compusconnect-6a4b8.web.app/sitemap.xml

@@ -1,0 +1,17 @@
+{
+  "name": "campusconnect-zoom-signature",
+  "version": "1.0.0",
+  "description": "Zoom Meeting SDK JWT signature generator for CampusConnect",
+  "main": "signature.js",
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "node signature.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": "26.x"
+  },
+  "dependencies": {
+    "jsonwebtoken": "^9.0.0"
+  }
+}
